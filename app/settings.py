@@ -19,7 +19,7 @@ DEFAULTS: dict[str, Any] = {
     # "cpu" e' il predefinito: funziona sempre e non dipende dai driver.
     # "auto" usa Vulkan se c'e' una GPU compatibile (piu' veloce, ma il
     # modello deve entrare nella memoria video).
-    "asr_backend": "cpu",
+    "asr_backend": "auto",
     # Numero di parlanti: 1 = un solo parlante (default, tipico per webinar);
     # 0 = rilevamento automatico; N = numero noto di parlanti
     "num_speakers": 1,

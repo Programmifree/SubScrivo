@@ -245,7 +245,7 @@ class App:
         self.diarization_var.set(bool(self.settings.get("diarization", False)))
         self._on_diarization_toggle()
         self.asr_backend_var.set(
-            ASR_BACKEND_LABELS.get(self.settings.get("asr_backend", "cpu"), "solo CPU")
+            ASR_BACKEND_LABELS.get(self.settings.get("asr_backend", "auto"), "auto (GPU se disponibile)")
         )
         self.speakers_var.set(int(self.settings.get("num_speakers", 1)))
 

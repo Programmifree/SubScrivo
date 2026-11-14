@@ -74,7 +74,7 @@ RUN_MARKER = TEMP_DIR / ".running"
 LOCK_FILE = WORK_DIR / ".lock"
 
 # Versione del pacchetto (mostrata nella UI)
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 
 def _ensure_dirs() -> None:

@@ -22,7 +22,7 @@ class JobOptions:
     # True = distinzione parlanti con WeSpeaker (offline)
     diarize: bool = False
     # "cpu" | "auto" (Vulkan se disponibile) per il runtime ggml
-    asr_backend: str = "cpu"
+    asr_backend: str = "auto"
     num_speakers: int = 1
     merge_gap_s: float = 1.0
     cluster_threshold: float = 0.60

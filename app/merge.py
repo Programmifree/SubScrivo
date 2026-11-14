@@ -1,8 +1,9 @@
-"""merge.py - Assegna i parlanti alle frasi e raggruppa il testo."""
+﻿"""merge.py - Assegna i parlanti alle frasi e raggruppa il testo."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 
 from .diarization import Turn
 from .transcription import Utterance
@@ -148,12 +149,110 @@ def relabel_speakers(utterances: list[Utterance]) -> list[str]:
     return list(mapping.values())
 
 
+def split_utterance_into_paragraphs(
+    utterance: Utterance,
+    max_sentences: int = 2,
+    max_words: int = 50,
+    max_duration: float = 20.0,
+    pause_threshold: float = 0.3,
+) -> list[Utterance]:
+    """Suddivide un turno lungo di un parlante in paragrafi naturali.
+
+    La suddivisione avviene a fine frase (., !, ?) considerando pause
+    nel parlato, numero di frasi, durata o numero di parole.
+    """
+    words = utterance.words
+    if not words:
+        parts = re.split(r"([.?!]+\s*)", utterance.text)
+        sentences: list[str] = []
+        for i in range(0, len(parts) - 1, 2):
+            sentences.append((parts[i] + parts[i + 1]).strip())
+        if len(parts) % 2 == 1 and parts[-1].strip():
+            sentences.append(parts[-1].strip())
+
+        paragraphs: list[Utterance] = []
+        cur: list[str] = []
+        for s in sentences:
+            cur.append(s)
+            if len(cur) >= max_sentences:
+                paragraphs.append(
+                    Utterance(
+                        start=utterance.start,
+                        end=utterance.end,
+                        text=" ".join(cur),
+                        words=[],
+                        speaker=utterance.speaker,
+                    )
+                )
+                cur = []
+        if cur:
+            paragraphs.append(
+                Utterance(
+                    start=utterance.start,
+                    end=utterance.end,
+                    text=" ".join(cur),
+                    words=[],
+                    speaker=utterance.speaker,
+                )
+            )
+        return paragraphs or [utterance]
+
+    paragraphs: list[Utterance] = []
+    curr_words: list = []
+    sentence_count = 0
+
+    for i, w in enumerate(words):
+        curr_words.append(w)
+        text_w = str(w.text).strip()
+        is_hard_punct = text_w.endswith((".", "!", "?"))
+
+        dur = curr_words[-1].end - curr_words[0].start
+        n_words = len(curr_words)
+        next_gap = (words[i + 1].start - w.end) if (i < len(words) - 1) else 0.0
+
+        should_split = False
+        if is_hard_punct and i < len(words) - 1:
+            sentence_count += 1
+            if next_gap >= pause_threshold:
+                should_split = True
+            elif sentence_count >= max_sentences or dur >= max_duration or n_words >= max_words:
+                should_split = True
+
+        if should_split:
+            p_text = " ".join(cw.text.strip() for cw in curr_words).strip()
+            paragraphs.append(
+                Utterance(
+                    start=curr_words[0].start,
+                    end=curr_words[-1].end,
+                    text=p_text,
+                    words=curr_words,
+                    speaker=utterance.speaker,
+                )
+            )
+            curr_words = []
+            sentence_count = 0
+
+    if curr_words:
+        p_text = " ".join(cw.text.strip() for cw in curr_words).strip()
+        paragraphs.append(
+            Utterance(
+                start=curr_words[0].start,
+                end=curr_words[-1].end,
+                text=p_text,
+                words=curr_words,
+                speaker=utterance.speaker,
+            )
+        )
+
+    return paragraphs
+
+
 def group_segments(utterances: list[Utterance], gap: float = 1.0) -> list[Utterance]:
-    """Unisce frasi consecutive dello stesso parlante se il gap e' piccolo."""
+    """Unisce frasi consecutive dello stesso parlante e le suddivide in paragrafi leggibili."""
     if not utterances:
         return []
     ordered = sorted(utterances, key=lambda u: u.start)
-    grouped: list[Utterance] = [
+    merged_turns: list[Utterance] = [
         Utterance(
             ordered[0].start,
             ordered[0].end,
@@ -163,14 +262,19 @@ def group_segments(utterances: list[Utterance], gap: float = 1.0) -> list[Uttera
         )
     ]
     for utt in ordered[1:]:
-        last = grouped[-1]
+        last = merged_turns[-1]
         if utt.speaker == last.speaker and (utt.start - last.end) <= gap:
             last.end = max(last.end, utt.end)
-            joiner = "" if last.text.endswith(("-", "’", "'")) else " "
+            joiner = "" if last.text.endswith(("-", "'")) else " "
             last.text = (last.text + joiner + utt.text).strip()
             last.words.extend(utt.words)
         else:
-            grouped.append(
+            merged_turns.append(
                 Utterance(utt.start, utt.end, utt.text, list(utt.words), utt.speaker)
             )
-    return grouped
+
+    paragraphs: list[Utterance] = []
+    for turn in merged_turns:
+        paragraphs.extend(split_utterance_into_paragraphs(turn))
+
+    return paragraphs
