@@ -14,12 +14,17 @@ Software portabile per Windows (64-bit) per la conversione automatica **da parla
 ## 🎯 Caratteristiche principali
 * **Semplicità immediata**: Interfaccia grafica essenziale, supporto completo **Drag & Drop** per file audio e video, esportazione con un clic in **TXT**, **Markdown**, **SRT** e **JSON**.
 * **Sottotitoli SRT intelligenti**: Segmentazione automatica a battute brevi (2–4 secondi, max ~40 caratteri) sincronizzate al millisecondo grazie ai timestamp per parola di Parakeet Ultra.
-* **Unico motore integrato**: **Parakeet Ultra** (`parakeet-ultra-Q8_0.gguf`, ~700 MB):
+* **Modello standard integrato**: **Parakeet Ultra** (`parakeet-ultra-Q8_0.gguf`, ~700 MB):
   * Altissima velocità anche su CPU datate (circa 0,35× la durata reale dell'audio).
   * Punteggiatura accurata e rilevamento automatico della lingua.
   * Accelerazione opzionale Vulkan (se è presente una scheda video compatibile).
+* **Modello opzionale "Alta qualità"**: **Cohere Transcribe 2.0** (`cohere-transcribe-2.0-Q8_0.gguf`, 2,35 GB, da scaricare a parte):
+  * Più preciso con dizione imperfetta, parlato veloce o poco scandito: nei nostri test in italiano ha dimezzato gli errori rispetto a Parakeet Ultra.
+  * Circa 2,5 volte più lento (≈ 0,4× la durata dell'audio su una CPU del 2014).
+  * 14 lingue (italiano, inglese, francese, tedesco, spagnolo, portoghese, olandese, polacco, greco, ...).
+  * Si scarica con **`Scarica-Alta-Qualita.cmd`** e si sceglie dal menu **Modello** (vedi sotto).
 * **Diarizzazione opzionale**: Distinzione parlanti (*Speaker 1*, *Speaker 2*, ...) attivabile con una spunta tramite WeSpeaker.
-* **100% Portabile e Offline**: Nessuna installazione, nessun account, nessuna connessione Internet richiesta durante l'uso.
+* **100% Portabile e Offline**: Nessuna installazione, nessun account, nessuna connessione Internet richiesta durante l'uso (serve solo, una volta, per scaricare il modello facoltativo "Alta qualità").
 * **Privacy totale**: Nessuna telemetria, nessun file scritto fuori dalla cartella del programma, pulizia automatica dei file temporanei.
 
 ---
@@ -44,6 +49,33 @@ Software portabile per Windows (64-bit) per la conversione automatica **da parla
 
 ---
 
+## ✨ Modello "Alta qualità" (facoltativo)
+
+Se la trascrizione standard sbaglia troppe parole (dizione non perfetta,
+parlato veloce, termini insoliti), puoi usare il modello **Cohere Transcribe
+2.0**:
+
+1. Fai doppio clic su **`Scarica-Alta-Qualita.cmd`** (oppure, nell'app, menu
+   **Strumenti → Scarica modello Alta qualità...**). Scarica 2,35 GB da
+   Hugging Face, verifica l'integrità del file e lo mette in `models\gguf\`.
+   Se il download si interrompe, rilancialo: riprende da dove si era fermato.
+2. In SubScrivo scegli **Modello → Alta qualità - Cohere Transcribe 2.0**
+   (non serve riavviare). La scelta viene ricordata.
+
+| | Standard (Parakeet Ultra) | Alta qualità (Cohere 2.0) |
+|---|---|---|
+| Incluso nello ZIP | sì | no, si scarica a parte |
+| Dimensione | 740 MB | 2,35 GB |
+| Velocità (CPU i7-4790) | ≈ 0,15× la durata | ≈ 0,4× la durata |
+| Lingue | 25 europee | 14 (italiano incluso) |
+| Quando usarlo | sempre, come predefinito | audio difficile, massima precisione |
+
+Il download è l'unica operazione che usa Internet e parte solo su tua
+richiesta; dopo, il modello funziona offline come quello standard
+(dettagli in [`docs/OFFLINE.md`](docs/OFFLINE.md)).
+
+---
+
 ## 🎵 Formati supportati
 
 * **Ingresso**: MP3, WAV, M4A, AAC, FLAC, OGG, OPUS, WMA, MP4, MKV, MOV,
@@ -57,12 +89,13 @@ Software portabile per Windows (64-bit) per la conversione automatica **da parla
 SubScrivo/
 ├── SubScrivo.cmd               # Avvio applicazione (senza console)
 ├── SubScrivo-console.cmd       # Avvio diagnostico (con finestra console)
+├── Scarica-Alta-Qualita.cmd    # Download facoltativo del modello Alta qualità
 ├── Avvia SubScrivo.lnk         # Collegamento rapido (ricreato all'avvio)
 ├── app.ico                     # Icona dell'applicazione e del collegamento
 ├── LICENSE                     # Licenza completa GNU AGPLv3 e disclaimer
 ├── app/                        # Codice sorgente dell'applicazione
 ├── models/
-│   ├── gguf/                   # Modello ASR: parakeet-ultra-Q8_0.gguf
+│   ├── gguf/                   # Modelli ASR: parakeet-ultra-Q8_0.gguf (+ Cohere 2.0 se scaricato)
 │   └── embeddings/             # Modello diarizzazione: WeSpeaker ONNX
 ├── native/                     # Runtime C++ (transcribe.dll / ggml) e VAD Silero
 ├── python/                     # Interprete Python embedded con librerie essenziali
@@ -96,8 +129,8 @@ Questo software è distribuito sotto licenza **GNU Affero General Public License
 Il testo completo della licenza è disponibile nel file [`LICENSE`](LICENSE).
 
 > **Nota sul nome**: *SubScrivo* è un nome indipendente scelto per questo progetto.
-> Il programma non è affiliato, approvato o sponsorizzato da NVIDIA Corporation
-> o Moondream. I nomi dei modelli citati (Parakeet, WeSpeaker, Silero) appartengono
+> Il programma non è affiliato, approvato o sponsorizzato da NVIDIA Corporation,
+> Moondream o Cohere. I nomi dei modelli citati (Parakeet, Cohere Transcribe, WeSpeaker, Silero) appartengono
 > ai rispettivi titolari e sono usati solo per descrivere il software incluso.
 
 ### ⚠️ Esclusione di Responsabilità (Disclaimer "AS IS")
@@ -113,10 +146,11 @@ Si riconosce pieno merito agli autori e progetti che hanno reso possibile questa
 * **[NVIDIA Corporation](https://github.com/NVIDIA/NeMo)**: per l'architettura FastConformer / TDT e i pesi originali del modello `nvidia/parakeet-tdt-0.6b-v3` rilasciati con licenza **Creative Commons Attribution 4.0 International (CC-BY-4.0)**.
 * **[Moondream](https://huggingface.co/moondream)**: per il post-training e l'ottimizzazione del modello `moondream/parakeet-ultra`, anch'esso distribuito sotto licenza **Creative Commons Attribution 4.0 International (CC-BY-4.0)**.
 * **[handy-computer / transcribe.cpp](https://github.com/handy-computer/transcribe.cpp)**: per la conversione GGUF e il motore nativo di inferenza C++/ggml (Licenza MIT).
+* **[Cohere Labs](https://huggingface.co/CohereLabs)**: per il modello facoltativo `CohereLabs/cohere-transcribe-2.0` (Licenza Apache-2.0), convertito in GGUF da handy-computer.
 * **[WeSpeaker Project](https://github.com/wenet-e2e/wespeaker)**: per il modello di embedding e identificazione vocale (Licenza Apache-2.0).
 * **[Silero VAD](https://github.com/snakers4/silero-vad)**: per l'algoritmo di Voice Activity Detection (Licenza MIT).
 * **[FFmpeg Project](https://ffmpeg.org)**: per i tool di decodifica audio (Licenza LGPLv3).
 
 ---
 
-*SubScrivo 1.0.1 — ultimo aggiornamento: 14/11/2026.*
+*SubScrivo 1.1.0 — ultimo aggiornamento: 26/12/2026.*

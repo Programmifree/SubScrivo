@@ -24,7 +24,7 @@ import zipfile
 from pathlib import Path
 
 REPO = "handy-computer/transcribe.cpp"
-VERSION = "0.4.0"
+VERSION = "0.6.0"
 ASSET_NATIVE = f"transcribe-native-{VERSION}-windows-x86_64-cpu-vulkan.tar.gz"
 ASSET_WHEEL = f"transcribe_cpp-{VERSION}-py3-none-any.whl"
 BASE = f"https://github.com/{REPO}/releases/download/v{VERSION}"

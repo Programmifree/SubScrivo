@@ -6,6 +6,7 @@ che i file temporanei vengano rimossi.
 Uso (dalla radice del pacchetto, con il Python portabile):
     python\\python.exe scripts\\smoke_test.py samples\\esempio_1_parlante.wav
     python\\python.exe scripts\\smoke_test.py samples\\esempio_2_parlanti.wav --diarize
+    python\\python.exe scripts\\smoke_test.py samples\\esempio_1_parlante.wav --model hq
 """
 
 from __future__ import annotations
@@ -35,21 +36,25 @@ def main() -> int:
         choices=["cpu", "auto"],
         help="Backend per il runtime ggml (transcribe.cpp).",
     )
+    parser.add_argument(
+        "--model",
+        default=transcription.DEFAULT_MODEL_KEY,
+        choices=list(transcription.MODELS),
+        help="standard = Parakeet Ultra, hq = Cohere Transcribe 2.0.",
+    )
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "build" / "testdata")
     args = parser.parse_args()
 
     portable.setup_environment()
     args.out.mkdir(parents=True, exist_ok=True)
 
-    if not transcription.model_available():
-        print(
-            f"ERRORE: modello {transcription.MODEL_FILENAME} non trovato in "
-            "models/gguf/."
-        )
+    model = transcription.model_info(args.model)
+    if not transcription.model_available(model.filename):
+        print(f"ERRORE: modello {model.filename} non trovato in models/gguf/.")
         return 1
 
     options = engine.JobOptions(
-        model_name=transcription.MODEL_FILENAME,
+        model_name=model.filename,
         language="auto",
         diarize=args.diarize,
         asr_backend=args.asr_backend,

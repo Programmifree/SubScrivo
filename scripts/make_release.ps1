@@ -19,7 +19,7 @@
 #>
 
 param(
-    [string]$Version = '1.0.0',
+    [string]$Version = '1.1.0',
     [string]$Root = (Split-Path -Parent $PSScriptRoot),
     [string]$OutDir = '',
     [switch]$SkipZip
@@ -52,7 +52,9 @@ $required = @(
     'native\silero-vad\silero_encoder_v5.onnx',
     'native\silero-vad\silero_decoder_v5.onnx',
     'models\gguf\parakeet-ultra-Q8_0.gguf',
-    'models\embeddings\wespeaker-voxceleb-resnet34-LM.onnx'
+    'models\embeddings\wespeaker-voxceleb-resnet34-LM.onnx',
+    'Scarica-Alta-Qualita.cmd',
+    'scripts\download_hq_model.ps1'
 )
 
 $missing = @(
@@ -66,7 +68,7 @@ if ($missing.Count -gt 0) {
 }
 
 # I launcher devono restare con fine riga CRLF.
-foreach ($cmd in @('SubScrivo.cmd', 'SubScrivo-console.cmd', 'Test-drag-and-drop.cmd')) {
+foreach ($cmd in @('SubScrivo.cmd', 'SubScrivo-console.cmd', 'Test-drag-and-drop.cmd', 'Scarica-Alta-Qualita.cmd')) {
     $text = [System.IO.File]::ReadAllText((Join-Path $rootPath $cmd))
     $loneLf = ([regex]::Matches($text, "(?<!`r)`n")).Count
     if ($loneLf -gt 0) {
@@ -89,7 +91,10 @@ $robocopyArgs = @(
     '/E', '/R:1', '/W:1', '/NFL', '/NDL', '/NJH', '/NJS', '/NP',
     '/XD', 'work', 'build', 'dist', '.git', '__pycache__', '.pytest_cache',
     '/XF', 'Avvia SubScrivo.lnk', '*.pyc', '*.pyo', '.gitignore', '.gitkeep',
-    'RIPRENDI-DA-QUI.md', 'RELEASE_NOTES.md'
+    'RIPRENDI-DA-QUI.md', 'RELEASE_NOTES.md',
+    # Il modello "Alta qualita'" si scarica a parte (Scarica-Alta-Qualita.cmd):
+    # non va mai nello ZIP, anche se e' installato sul PC di sviluppo.
+    'cohere-transcribe-*.gguf', '*.gguf.part'
 )
 & robocopy @robocopyArgs | Out-Null
 if ($LASTEXITCODE -ge 8) {
@@ -102,6 +107,17 @@ if ($LASTEXITCODE -ge 8) {
 foreach ($runtime in @('work', 'build')) {
     $stray = Join-Path $stage $runtime
     if (Test-Path -LiteralPath $stray) { Remove-Item -LiteralPath $stray -Recurse -Force }
+}
+
+# Nel pacchetto deve esserci solo il modello incluso (Parakeet Ultra).
+$extraModels = @(
+    Get-ChildItem -LiteralPath (Join-Path $stage 'models\gguf') -File |
+        Where-Object { $_.Name -ne 'parakeet-ultra-Q8_0.gguf' -and $_.Name -ne '.gitkeep' }
+)
+if ($extraModels.Count -gt 0) {
+    Write-Host 'ERRORE: modelli non previsti nel pacchetto:' -ForegroundColor Red
+    $extraModels | ForEach-Object { Write-Host "  - $($_.Name)" -ForegroundColor Red }
+    exit 1
 }
 
 # ---------------------------------------------------------------------------

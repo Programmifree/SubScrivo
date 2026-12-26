@@ -19,7 +19,7 @@ from . import applog, diarization, export, engine, portable
 from . import settings as app_settings
 from . import transcription
 
-# Backend per il modello GGUF Parakeet Ultra: solo CPU o automatico (GPU Vulkan).
+# Backend per i modelli GGUF: solo CPU o automatico (GPU Vulkan).
 ASR_BACKEND_LABELS = {
     "cpu": "solo CPU",
     "auto": "auto (GPU se disponibile)",
@@ -79,6 +79,10 @@ class App:
             label="Pulisci file temporanei", command=self._menu_cleanup
         )
         tools_menu.add_command(label="Apri cartella log", command=self._open_log_dir)
+        tools_menu.add_separator()
+        tools_menu.add_command(
+            label="Scarica modello Alta qualita'...", command=self._offer_hq_download
+        )
         menubar.add_cascade(label="Strumenti", menu=tools_menu)
 
         help_menu = tk.Menu(menubar, tearoff=0)
@@ -117,15 +121,21 @@ class App:
         grid = ttk.Frame(options)
         grid.pack(fill=tk.X)
 
-        # Riga 0: Modello (fisso) e accelerazione
+        # Riga 0: Modello (Standard / Alta qualita') e accelerazione
         ttk.Label(grid, text="Modello:").grid(row=0, column=0, sticky="w", pady=4)
-        self.model_var = tk.StringVar(value=transcription.MODEL_LABEL)
-        ttk.Label(
+        self.model_var = tk.StringVar()
+        self._model_keys: list[str] = list(transcription.MODELS)
+        self.model_combo = ttk.Combobox(
             grid,
             textvariable=self.model_var,
-            font=("Segoe UI", 9, "bold"),
-            foreground="#0b5cad",
-        ).grid(row=0, column=1, sticky="w", padx=(6, 24), pady=4)
+            state="readonly",
+            width=46,
+            # Ricalcola "(da scaricare)" a ogni apertura: se l'utente ha appena
+            # scaricato il modello, compare subito senza riavviare.
+            postcommand=self._refresh_model_choices,
+        )
+        self.model_combo.grid(row=0, column=1, sticky="w", padx=(6, 24), pady=4)
+        self.model_combo.bind("<<ComboboxSelected>>", self._on_model_selected)
 
         ttk.Label(grid, text="Accelerazione:").grid(row=0, column=2, sticky="w", pady=4)
         self.asr_backend_var = tk.StringVar()
@@ -155,6 +165,15 @@ class App:
         )
         self.speakers_spin.grid(row=1, column=3, sticky="w", padx=(6, 24), pady=4)
 
+        self.model_hint_var = tk.StringVar(value="")
+        ttk.Label(
+            options,
+            textvariable=self.model_hint_var,
+            style="Hint.TLabel",
+            wraplength=900,
+            justify=tk.LEFT,
+        ).pack(anchor="w", pady=(8, 0))
+
         ttk.Label(
             options,
             text="La lingua viene rilevata automaticamente dal modello. "
@@ -164,7 +183,7 @@ class App:
             style="Hint.TLabel",
             wraplength=900,
             justify=tk.LEFT,
-        ).pack(anchor="w", pady=(8, 0))
+        ).pack(anchor="w", pady=(4, 0))
 
         # --- Controlli ---
         controls = ttk.Frame(main)
@@ -240,8 +259,93 @@ class App:
         )
 
     # -------------------------------------------------------------- helpers --
+    # ------------------------------------------------------------- modelli --
+    def _model_display(self, key: str) -> str:
+        info = transcription.model_info(key)
+        if not transcription.model_available(info.filename):
+            return f"{info.label} (da scaricare)"
+        return info.label
+
+    def _refresh_model_choices(self) -> None:
+        key = self._selected_model_key()
+        self.model_combo.configure(
+            values=[self._model_display(k) for k in self._model_keys]
+        )
+        self.model_var.set(self._model_display(key))
+        self._update_model_hint()
+
+    def _selected_model_key(self) -> str:
+        try:
+            index = self.model_combo.current()
+        except Exception:  # noqa: BLE001
+            index = -1
+        if 0 <= index < len(self._model_keys):
+            return self._model_keys[index]
+        return str(self.settings.get("model", transcription.DEFAULT_MODEL_KEY))
+
+    def _select_model(self, key: str) -> None:
+        if key not in self._model_keys:
+            key = transcription.DEFAULT_MODEL_KEY
+        self.model_combo.configure(
+            values=[self._model_display(k) for k in self._model_keys]
+        )
+        self.model_combo.current(self._model_keys.index(key))
+        self._update_model_hint()
+
+    def _update_model_hint(self) -> None:
+        info = transcription.model_info(self._selected_model_key())
+        self.model_hint_var.set(f"{info.label}: {info.description}")
+
+    def _on_model_selected(self, _event=None) -> None:  # noqa: ANN001
+        self._update_model_hint()
+        info = transcription.model_info(self._selected_model_key())
+        if not transcription.model_available(info.filename):
+            self._log(
+                f"Il modello \"{info.label}\" non e' ancora installato: "
+                f"usa {transcription.DOWNLOAD_SCRIPT} (o il menu Strumenti)."
+            )
+
+    def _offer_hq_download(self) -> None:
+        """Propone di avviare lo script di download del modello Alta qualita'.
+
+        L'app resta offline: il download lo fa lo script separato, in una
+        finestra visibile, solo se l'utente conferma.
+        """
+        info = transcription.MODELS["hq"]
+        script = portable.ROOT / transcription.DOWNLOAD_SCRIPT
+        if transcription.model_available(info.filename):
+            messagebox.showinfo(
+                "Modello gia' installato",
+                f"Il modello \"{info.label}\" e' gia' presente in models\\gguf.",
+            )
+            return
+        if not script.exists():
+            messagebox.showerror(
+                "Script non trovato",
+                f"Manca {transcription.DOWNLOAD_SCRIPT} nella cartella del programma.",
+            )
+            return
+        if not messagebox.askyesno(
+            "Scarica modello Alta qualita'",
+            f"Il modello \"{info.label}\" non e' incluso nel pacchetto.\n\n"
+            "Vuoi scaricarlo ora? (2,35 GB da huggingface.co, serve Internet "
+            "solo per questo download)\n\n"
+            "Si aprira' una finestra separata con l'avanzamento. Al termine "
+            "il modello sara' selezionabile qui senza riavviare SubScrivo.",
+        ):
+            return
+        try:
+            os.startfile(str(script))  # noqa: S606
+            self._log(
+                "Download del modello Alta qualita' avviato in una finestra separata."
+            )
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror("Errore", f"Impossibile avviare lo script: {exc}")
+
     def _apply_settings(self) -> None:
-        self.model_var.set(transcription.MODEL_LABEL)
+        self._select_model(
+            str(self.settings.get("model", transcription.DEFAULT_MODEL_KEY))
+        )
         self.diarization_var.set(bool(self.settings.get("diarization", False)))
         self._on_diarization_toggle()
         self.asr_backend_var.set(
@@ -252,6 +356,7 @@ class App:
     def _persist_settings(self) -> None:
         self.settings.update(
             {
+                "model": self._selected_model_key(),
                 "language": "auto",
                 "diarization": bool(self.diarization_var.get()),
                 "asr_backend": ASR_LABEL_TO_KEY.get(
@@ -265,9 +370,14 @@ class App:
     def _check_models(self) -> None:
         pieces = []
         if transcription.model_available():
-            pieces.append(f"Modello: {transcription.MODEL_LABEL}")
+            pieces.append("Modello Standard: pronto")
         else:
-            pieces.append("Modello: NON TROVATO")
+            pieces.append("Modello Standard: NON TROVATO")
+        hq = transcription.MODELS["hq"]
+        if transcription.model_available(hq.filename):
+            pieces.append("Alta qualita': pronto")
+        else:
+            pieces.append("Alta qualita': da scaricare")
 
         if diarization.available():
             pieces.append("Diarizzazione: pronta")
@@ -310,7 +420,8 @@ class App:
             "Informazioni",
             "SubScrivo\n\n"
             "Conversione da parlato a testo (Speech-to-Text) portabile e 100% offline.\n"
-            f"Modello: {transcription.MODEL_LABEL}\n"
+            f"Modello standard: {transcription.MODEL_LABEL}\n"
+            f"Modello opzionale: {transcription.MODELS['hq'].label}\n"
             "Diarizzazione opzionale: WeSpeaker (offline)\n\n"
             "Open Source per Programmifree (licenza GNU AGPLv3)\n"
             f"Versione {portable.VERSION}",
@@ -447,11 +558,16 @@ class App:
         if not self.input_path or not self.input_path.exists():
             messagebox.showerror("Errore", "Seleziona prima un file audio o video.")
             return
-        if not transcription.model_available():
-            messagebox.showerror(
-                "Errore",
-                f"Modello {transcription.MODEL_FILENAME} non trovato in models/gguf/.",
-            )
+        model_key = self._selected_model_key()
+        model = transcription.model_info(model_key)
+        if not transcription.model_available(model.filename):
+            if model.bundled:
+                messagebox.showerror(
+                    "Errore",
+                    f"Modello {model.filename} non trovato in models/gguf/.",
+                )
+            else:
+                self._offer_hq_download()
             return
 
         diarize = bool(self.diarization_var.get())
@@ -464,7 +580,7 @@ class App:
 
         self._persist_settings()
         options = engine.JobOptions(
-            model_name=transcription.MODEL_FILENAME,
+            model_name=model.filename,
             language="auto",
             diarize=diarize,
             asr_backend=ASR_LABEL_TO_KEY.get(self.asr_backend_var.get(), "cpu"),
@@ -588,7 +704,9 @@ class App:
         text.insert(tk.END, f"File: {result.source_name}\n", "meta")
         text.insert(tk.END, f"Durata: {export.format_timestamp(result.duration)}  |  ", "meta")
         text.insert(tk.END, f"Lingua: {str(result.language).upper()}  |  ", "meta")
-        text.insert(tk.END, f"Modello: {result.model}\n", "meta")
+        text.insert(
+            tk.END, f"Modello: {transcription.label_for_file(result.model)}\n", "meta"
+        )
         if has_diar:
             speakers_str = ", ".join(result.speakers) if result.speakers else "nessuno"
             text.insert(tk.END, f"Diarizzazione: {result.backend}  |  Parlanti: {speakers_str}\n", "meta")

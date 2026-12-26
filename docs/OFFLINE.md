@@ -11,7 +11,7 @@ L'applicazione adotta piu' livelli di difesa:
 | Proxy | `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` puntano a una porta chiusa (fallimento immediato) |
 | FFmpeg / ffprobe | Tutte le invocazioni consentono solo i protocolli `file,pipe`: i file locali sono elaborabili, URL e risorse remote nei manifest vengono rifiutati |
 | Network guard Python | Un hook su `socket.connect/connect_ex/sendto` rifiuta le connessioni non-loopback effettuate dal processo Python |
-| transcribe.cpp (GGUF) | La libreria nativa e' in `native/` e il modello in `models/gguf/`: nessun download. Con backend `cpu` viene impostato `TRANSCRIBE_BACKENDS=cpu`, quindi il backend Vulkan non viene nemmeno inizializzato |
+| transcribe.cpp (GGUF) | La libreria nativa e' in `native/` e i modelli in `models/gguf/`: l'app non scarica mai nulla (vedi sotto per il modello opzionale). Con backend `cpu` viene impostato `TRANSCRIBE_BACKENDS=cpu`, quindi il backend Vulkan non viene nemmeno inizializzato |
 | ONNX Runtime | WeSpeaker (embedding) e Silero (VAD) sono file locali eseguiti con `CPUExecutionProvider` |
 
 La whitelist di FFmpeg/ffprobe e' indipendente dal network guard Python. Sono
@@ -22,8 +22,28 @@ di default, ma non e' un firewall e puo' essere disattivato con
 `work/config/settings.json`.
 
 `scripts/fetch_models.py` scarica deliberatamente contenuti se eseguito sul PC
-di sviluppo: non avviarlo sul PC offline. Per una garanzia a livello di sistema,
-usa anche una regola firewall in uscita o scollega la rete.
+di sviluppo: non avviarlo sul PC offline.
+
+### Unica eccezione volontaria: il modello "Alta qualità"
+
+Il modello opzionale **Cohere Transcribe 2.0** (2,35 GB) non è nello ZIP:
+supera il limite di 2 GB per file delle Release GitHub e la maggior parte
+degli utenti non ne ha bisogno. Si scarica con **`Scarica-Alta-Qualita.cmd`**,
+che avvia `scripts/download_hq_model.ps1`:
+
+- è un processo **separato** dall'app, in una finestra visibile, e parte solo
+  su richiesta dell'utente (doppio clic, oppure menu *Strumenti* → *Scarica
+  modello Alta qualità...*, che chiede conferma);
+- contatta **solo** `huggingface.co` (file fissato a una revisione precisa);
+- scarica in `models/gguf/*.part`, riprende i download interrotti, verifica
+  dimensione e **SHA-256** e solo allora rende il file visibile all'app.
+
+L'app in sé non apre mai connessioni: il network guard resta attivo anche con
+il modello Alta qualità. Una volta scaricato, il modello funziona offline come
+quello standard e la cartella può essere copiata su un PC senza rete.
+
+Per una garanzia a livello di sistema, usa anche una regola firewall in uscita
+o scollega la rete (dopo aver scaricato l'eventuale modello Alta qualità).
 
 ## 2. Nessuna scrittura fuori dalla cartella portabile
 

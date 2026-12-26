@@ -11,7 +11,10 @@ from . import portable
 CONFIG_FILE = portable.CONFIG_DIR / "settings.json"
 
 DEFAULTS: dict[str, Any] = {
-    # Lingua: "auto" = rilevata dal modello (Parakeet Ultra e' multilingua)
+    # Modello: "standard" (Parakeet Ultra, incluso) oppure "hq" (Cohere
+    # Transcribe 2.0, da scaricare con Scarica-Alta-Qualita.cmd)
+    "model": "standard",
+    # Lingua: "auto" = rilevata dal modello (entrambi i modelli sono multilingua)
     "language": "auto",
     # Distinzione parlanti (WeSpeaker ONNX, sempre offline)
     "diarization": False,

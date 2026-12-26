@@ -1,9 +1,9 @@
 """transcribe_cpp.py - Trascrizione con transcribe.cpp (modello GGUF, ggml).
 
-SubScrivo include un solo modello: **Parakeet Ultra** (GGUF Q8_0), eseguito
-dalla libreria nativa ``transcribe.dll`` presente in ``native/``. Parakeet
-Ultra restituisce timestamp per token/parola, quindi l'intero file viene
-trascritto in una sola passata e segmentato dal modello sulle pause.
+I modelli GGUF (Parakeet Ultra incluso, Cohere Transcribe 2.0 opzionale)
+sono eseguiti dalla libreria nativa ``transcribe.dll`` presente in
+``native/``. Entrambi restituiscono timestamp per parola, quindi l'intero
+file viene trascritto in una sola passata e segmentato dal runtime.
 
 Il runtime gira su CPU con ggml; il backend Vulkan viene usato solo se
 l'utente sceglie l'accelerazione automatica e la scheda video e' compatibile.
@@ -138,7 +138,7 @@ def model_path(name: str = MODEL_FILENAME) -> Path:
 # ---------------------------------------------------------------------------
 
 class TranscribeCppEngine:
-    """Motore di trascrizione basato su transcribe.cpp + Parakeet Ultra."""
+    """Motore di trascrizione basato su transcribe.cpp + modello GGUF."""
 
     def __init__(
         self,
@@ -151,7 +151,11 @@ class TranscribeCppEngine:
         if not self._file.exists():
             raise TranscribeCppError(
                 f"Il modello '{model_name}' non e' presente in models/gguf. "
-                "Il pacchetto non e' completo: estrai di nuovo lo ZIP per intero."
+                + (
+                    "Il pacchetto non e' completo: estrai di nuovo lo ZIP per intero."
+                    if model_name == MODEL_FILENAME
+                    else "Scaricalo con Scarica-Alta-Qualita.cmd."
+                )
             )
         self._cpu_threads = cpu_threads
         # "cpu" e' il default: il pacchetto e' pensato per girare senza GPU.
@@ -164,6 +168,16 @@ class TranscribeCppEngine:
         cached = _MODEL_CACHE.get(key)
         if cached is not None:
             return cached
+        # Un solo modello in memoria alla volta: passando da Standard ad Alta
+        # qualita' (o cambiando backend) si libera il precedente (~0,7-2,4 GB).
+        for old_key in list(_MODEL_CACHE):
+            old = _MODEL_CACHE.pop(old_key)
+            close = getattr(old, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception:  # noqa: BLE001, S110
+                    pass
 
         tc = _load_binding(self._backend)
         applog.get().info(
@@ -208,7 +222,8 @@ class TranscribeCppEngine:
         if kind == "none":
             raise TranscribeCppError(
                 "Il modello GGUF non fornisce timestamp: SubScrivo richiede "
-                "Parakeet Ultra (o un modello con timestamp per parola)."
+                "un modello con timestamp per parola (Parakeet Ultra o "
+                "Cohere Transcribe 2.0)."
             )
 
         if on_progress:

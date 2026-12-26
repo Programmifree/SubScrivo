@@ -36,6 +36,15 @@ compatibili.
   riconoscono pieno credito a NVIDIA Corporation e Moondream. Testo della
   licenza in `licenses/18-Parakeet-CC-BY-4.0.txt`.
 
+### Modello opzionale "Alta qualità": Cohere Transcribe 2.0
+
+* **Non incluso nel pacchetto**: lo scarica l'utente con
+  `Scarica-Alta-Qualita.cmd` (oppure dal menu *Strumenti* dell'app).
+* **Pesi originali**: Cohere Labs (`CohereLabs/cohere-transcribe-2.0`)
+* **Conversione GGUF**: handy-computer (`handy-computer/cohere-transcribe-2.0-gguf`)
+* **Licenza**: **Apache 2.0** (`licenses/24-CohereTranscribe-Apache-2.0.txt`),
+  compatibile con l'uso insieme a SubScrivo (AGPLv3).
+
 ### Modello di diarizzazione: WeSpeaker
 
 * **Modello**: `hbredin/wespeaker-voxceleb-resnet34-LM`

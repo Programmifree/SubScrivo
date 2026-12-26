@@ -34,6 +34,23 @@ PC di sviluppo con:
 python\python.exe scripts\fetch_models.py --gguf-only --out .
 ```
 
+## Il modello "Alta qualità" risulta "(da scaricare)"
+
+Avvia `Scarica-Alta-Qualita.cmd` (serve Internet solo per questo). Se il
+download si interrompe, rilancia lo script: riprende da dove si era fermato.
+Se il controllo SHA-256 fallisce, il file danneggiato viene eliminato e basta
+rilanciare. Servono circa 2,5 GB liberi sul disco della cartella SubScrivo.
+
+In alternativa puoi scaricare a mano
+[`cohere-transcribe-2.0-Q8_0.gguf`](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/c5ee570b152bafdede71a08da15a10526d889209/cohere-transcribe-2.0-Q8_0.gguf)
+e copiarlo in `models\gguf\` con questo nome esatto.
+
+## Il modello "Alta qualità" è lento
+
+È normale: è circa 2,5 volte più lento del modello standard (≈ 0,4× la durata
+dell'audio su una CPU del 2014). Su un portatile, collega l'alimentatore e
+imposta la modalità energetica di Windows su "Prestazioni migliori".
+
 ## "Libreria nativa transcribe.dll non trovata"
 
 La trascrizione usa la cartella `native\` accanto ad `app\`, con

@@ -94,7 +94,9 @@ def main() -> int:
             print(f"OK  {var} = {value}")
 
     # 2. Cache dentro la radice
-    for var in ("HF_HOME", "TORCH_HOME", "MPLCONFIGDIR", "PYANNOTE_CACHE", "XDG_CACHE_HOME"):
+    # (TORCH_HOME / PYANNOTE_CACHE non servono piu': PyTorch e pyannote sono
+    # stati rimossi; con valore vuoto il controllo passava solo per caso.)
+    for var in ("HF_HOME", "MPLCONFIGDIR", "XDG_CACHE_HOME"):
         value = os.environ.get(var, "")
         try:
             inside = Path(value).resolve().is_relative_to(portable.ROOT)
@@ -106,7 +108,7 @@ def main() -> int:
             print(f"OK  {var} = {value}")
 
     # 3. Modalita' offline di HuggingFace
-    for var in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_HUB_DISABLE_TELEMETRY"):
+    for var in ("HF_HUB_OFFLINE", "HF_HUB_DISABLE_TELEMETRY"):
         if os.environ.get(var) != "1":
             failures.append(f"{var} non impostata a 1")
         else:

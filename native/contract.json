@@ -1,6 +1,6 @@
 {
-  "version": "0.4.0",
-  "header_hash": "98540564cd329b85",
+  "version": "0.6.0",
+  "header_hash": "bbf5386cbd965136",
   "backends": ["vulkan", "cpu"],
   "lane": "cpu-vulkan"
 }

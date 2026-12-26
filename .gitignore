@@ -38,3 +38,11 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Documentazione per sviluppatori: resta solo sul PC di sviluppo
+# (rimossa dal repository pubblico a novembre 2026)
+/RIPRENDI-DA-QUI.md
+/docs/BUILD.md
+/docs/DEPLOY.md
+/docs/UPDATE.md
+/docs/VERIFICATION.md

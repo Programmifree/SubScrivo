@@ -11,7 +11,7 @@
 # =============================================================================
 
 # Runtime nativo di trascrizione (wheel con binding Python + DLL in native/)
-transcribe-cpp==0.4.0
+transcribe-cpp==0.6.0
 
 # Inferenza ONNX: embedding dei parlanti (WeSpeaker) e VAD (Silero)
 onnxruntime==1.31.0
