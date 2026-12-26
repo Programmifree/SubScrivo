@@ -55,8 +55,8 @@ imposta la modalità energetica di Windows su "Prestazioni migliori".
 
 La trascrizione usa la cartella `native\` accanto ad `app\`, con
 `transcribe.dll` e le DLL `ggml-*.dll`. Copia la cartella `native\` da un
-pacchetto completo oppure esegui `scripts\fetch_transcribe_cpp.py` (vedi
-[`BUILD.md`](BUILD.md)).
+pacchetto completo (estrai di nuovo lo ZIP per intero) oppure esegui
+`scripts\fetch_transcribe_cpp.py`.
 
 ## "Diarizzazione non disponibile"
 

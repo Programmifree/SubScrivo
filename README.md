@@ -3,11 +3,12 @@
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPLv3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![Platform: Windows 10/11 x64](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-lightgrey.svg)](#-avvio-rapido)
 [![Offline: 100%](https://img.shields.io/badge/offline-100%25-success.svg)](docs/OFFLINE.md)
-[![Download: Release](https://img.shields.io/badge/download-v1.0.1--win64-brightgreen.svg)](https://github.com/Programmifree/SubScrivo/releases/latest/download/SubScrivo-1.0.1-win64.zip)
+[![Download: Release](https://img.shields.io/badge/download-v1.1.0--win64-brightgreen.svg)](https://github.com/Programmifree/SubScrivo/releases/latest/download/SubScrivo-1.1.0-win64.zip)
 
-> **Download immediato:** [Scarica SubScrivo 1.0.1 per Windows a 64-bit](https://github.com/Programmifree/SubScrivo/releases/latest/download/SubScrivo-1.0.1-win64.zip) (archivio ZIP completo, pronto all'uso).
+> **Download immediato:** [Scarica SubScrivo 1.1.0 per Windows a 64-bit](https://github.com/Programmifree/SubScrivo/releases/latest/download/SubScrivo-1.1.0-win64.zip) (archivio ZIP completo, pronto all'uso).
 
 Software portabile per Windows (64-bit) per la conversione automatica **da parlato a testo** (Speech-to-Text) con esportazione immediata in testo e sottotitoli **SRT sincronizzati**, ottimizzato per la distribuzione open source su GitHub e [Programmifree](https://www.programmifree.com).
+
 
 ---
 
@@ -108,21 +109,6 @@ SubScrivo/
 ```
 
 ---
-
-## 📚 Documentazione
-
-| Documento | Contenuto |
-|-----------|-----------|
-| [`docs/BUILD.md`](docs/BUILD.md) | Preparare il pacchetto (Python, FFmpeg, runtime, modelli) |
-| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Pubblicare su GitHub con Release e ZIP |
-| [`docs/UPDATE.md`](docs/UPDATE.md) | Aggiornare codice, dipendenze e modelli |
-| [`docs/OFFLINE.md`](docs/OFFLINE.md) | Come funziona la modalità offline e la portabilità |
-| [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) | Errori comuni e soluzioni |
-| [`docs/VERIFICATION.md`](docs/VERIFICATION.md) | Test eseguiti e risultati |
-| [`docs/LICENSES.md`](docs/LICENSES.md) | Licenze di software e modelli inclusi |
-
----
-
 ## 📜 Licenza e Condizioni d'Uso
 
 Questo software è distribuito sotto licenza **GNU Affero General Public License v3 (AGPLv3)**.  
@@ -135,7 +121,7 @@ Il testo completo della licenza è disponibile nel file [`LICENSE`](LICENSE).
 
 ### ⚠️ Esclusione di Responsabilità (Disclaimer "AS IS")
 IL PROGRAMMA È FORNITO "COSÌ COM'È" (**AS IS**), SENZA ALCUNA GARANZIA DI NESSUN TIPO, ESPLICITA O IMPLICITA.  
-IN NESSUN CASO GLI AUTORI O PROGRAMMIFREE SARANNO RESPONSABILI PER QUALSIASI DANNO DIRETTO, INDIRETTO, ACCIDENTALE O CONSEQUENZIALE (INCLUSI, A TITOLO ESEMPLIFICATIVO: GUASTI HARDWARE, PERDITA DI DATI O INTERRUZIONE DI ATTIVITÀ) DERIVANTE DALL'USO O DALL'INCAPACITÀ DI USARE QUESTO PROGRAMMA. L'UTILIZZO È A ESCLUSIVO RISCHIO DELL'UTENTE.
+IN NESSUN CASO GLI AUTORI SARANNO RESPONSABILI PER QUALSIASI DANNO DIRETTO, INDIRETTO, ACCIDENTALE O CONSEQUENZIALE (INCLUSI, A TITOLO ESEMPLIFICATIVO: GUASTI HARDWARE, PERDITA DI DATI O INTERRUZIONE DI ATTIVITÀ) DERIVANTE DALL'USO O DALL'INCAPACITÀ DI USARE QUESTO PROGRAMMA. L'UTILIZZO È A ESCLUSIVO RISCHIO DELL'UTENTE.
 
 ---
 
